@@ -39,7 +39,7 @@ fetch_dataset() {
     fi
     local tmp="$STABLEWM_HOME/downloads/$name"
     uv run hf download "$repo" --repo-type dataset --local-dir "$tmp"
-    tar --zstd -xvf "$tmp"/*.tar.zst -C "$tmp"
+    tar --zstd --no-same-owner -xvf "$tmp"/*.tar.zst -C "$tmp"
     find "$tmp" -name "*.h5" -exec mv {} "$STABLEWM_HOME/datasets/" \;
     rm -rf "$tmp"  # the archive is no longer needed
 }
