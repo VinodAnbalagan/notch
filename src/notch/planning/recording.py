@@ -25,7 +25,7 @@ class RecordingCEMSolver(CEMSolver):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.records: list(dict) = []
+        self.records: list[dict] = []
     
 
     def solve(self, info_dict: dict, init_action: torch.Tensor | None = None) -> dict:
