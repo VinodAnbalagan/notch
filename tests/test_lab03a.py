@@ -32,6 +32,9 @@ class ToyModel(torch.nn.Module):
 
     def get_cost(self, info_dict, action_candidates):
         b, s, h, d = action_candidates.shape
+        # LeWM's cost only works with one environment per call; enforce the same here.
+        assert b == 1, f"get_cost called with {b} environments at once"
+        assert all(v.shape[0] == 1 for v in info_dict.values() if hasattr(v, "shape"))
         moves = action_candidates.reshape(b, s, h, BLOCK, ACTION_DIM).sum(dim=3)
         emb = torch.cumsum(moves, dim=2)  # (B, S, H, 2)
         info_dict["predicted_emb"] = emb

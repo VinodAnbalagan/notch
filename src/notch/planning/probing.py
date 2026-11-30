@@ -42,9 +42,24 @@ def expand_info(info: dict, n_samples: int, device, dtype) -> dict:
     return out
 
 
+def slice_info(info: dict, i: int) -> dict:
+    """Environment i's entries of an info dict, keeping a batch dimension of 1."""
+    out = {}
+    for k, v in info.items():
+        if torch.is_tensor(v) or isinstance(v, (np.ndarray, list)):
+            out[k] = v[i : i + 1]
+        else:
+            out[k] = v
+    return out
+
+
 @torch.inference_mode()
 def score_plans(model, info: dict, plans: list[torch.Tensor], device, dtype):
     """Cost and imagined final embedding of each plan, from the current observation.
+
+    LeWM's cost assumes one environment per call (it broadcasts the goal
+    embedding against the samples), so environments are scored one at a time,
+    exactly as the CEM solver calls it.
 
     Args:
         plans: list of S tensors, each (n_envs, horizon, action_dim).
@@ -54,10 +69,14 @@ def score_plans(model, info: dict, plans: list[torch.Tensor], device, dtype):
         model does not expose its rollout.
     """
     candidates = torch.stack(plans, dim=1).to(device=device, dtype=dtype)
-    expanded = expand_info(info, len(plans), device, dtype)
-    costs = model.get_cost(expanded, candidates).float().cpu()
-    emb = expanded.get("predicted_emb")
-    endpoints = emb[:, :, -1].float().cpu() if emb is not None else None
+    costs, endpoints = [], []
+    for i in range(candidates.shape[0]):
+        expanded = expand_info(slice_info(info, i), len(plans), device, dtype)
+        costs.append(model.get_cost(expanded, candidates[i : i + 1]).float().cpu())
+        emb = expanded.get("predicted_emb")
+        endpoints.append(emb[:, :, -1].float().cpu() if emb is not None else None)
+    costs = torch.cat(costs)
+    endpoints = None if endpoints[0] is None else torch.cat(endpoints)
     return costs, endpoints
 
 

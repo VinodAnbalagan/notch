@@ -18,6 +18,7 @@ export UV_LINK_MODE=copy
 export PATH="$HOME/.local/bin:$PATH"
 export MUJOCO_GL=egl
 export SDL_VIDEODRIVER=dummy
+export HF_HUB_ENABLE_HF_TRANSFER=0   # RunPod sets 1; hf_transfer is not installed
 EOF
 source /workspace/notch_env.sh
 grep -q notch_env.sh ~/.bashrc || echo "source /workspace/notch_env.sh" >> ~/.bashrc
