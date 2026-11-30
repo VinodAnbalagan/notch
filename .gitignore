@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+runs/
+wandb/
+outputs/
+*.ckpt
+*.h5
+.DS_Store
+results/**/*_videos/
