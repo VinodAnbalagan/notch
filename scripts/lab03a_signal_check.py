@@ -22,6 +22,12 @@ import os
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
+# Cap CPU threads. Environments and image transforms run many tiny CPU ops;
+# on large shared machines PyTorch's default (one thread per core) makes them crawl.
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+
 import argparse
 import json
 import sys
@@ -44,6 +50,8 @@ from notch.utils.eval_setup import (
     image_transform,
     sample_eval_starts,
 )
+
+torch.set_num_threads(int(os.environ["OMP_NUM_THREADS"]))
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LEWM_CODE = REPO_ROOT / "third_party" / "le-wm"

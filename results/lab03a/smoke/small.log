@@ -1,0 +1,46 @@
+Uninstalled 1 package in 3ms
+Installed 1 package in 21ms
+2026-11-30 17:32:00.811 +00:00 | INFO     | stable_worldmodel.wm.utils:_resolve_hf:149 - Loading quentinll/lewm-tworooms from local cache...
+2026-11-30 17:32:00.811 +00:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /workspace/stablewm/checkpoints/models--quentinll--lewm-tworooms...
+17:32:04 | INFO  | __init__.py | JAX version 0.6.2 available.
+17:32:04 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+17:32:32 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+
+=== tworoom_wvs1.0_tp7_n6_seed42
+/workspace/notch/.venv/lib/python3.10/site-packages/gymnasium/utils/passive_env_checker.py:146: UserWarning: [33mWARN: The obs returned by the `reset()` method was expecting a numpy array, actual type: <class 'torch.Tensor'>[0m
+  logger.warn(
+/workspace/notch/.venv/lib/python3.10/site-packages/gymnasium/spaces/box.py:486: UserWarning: [33mWARN: Casting input x to numpy array.[0m
+  gym.logger.warn("Casting input x to numpy array.")
+CEM solve time: 2.9467 seconds
+/workspace/notch/.venv/lib/python3.10/site-packages/gymnasium/utils/passive_env_checker.py:146: UserWarning: [33mWARN: The obs returned by the `step()` method was expecting a numpy array, actual type: <class 'torch.Tensor'>[0m
+  logger.warn(
+/workspace/notch/.venv/lib/python3.10/site-packages/gymnasium/spaces/box.py:486: UserWarning: [33mWARN: Casting input x to numpy array.[0m
+  gym.logger.warn("Casting input x to numpy array.")
+/workspace/notch/.venv/lib/python3.10/site-packages/gymnasium/utils/passive_env_checker.py:243: UserWarning: [33mWARN: The infos returned by `step` and the following `step` share an object, therefore, modifying one will modify the other. Environments should return new info data on every call as users commonly keep the data returned to them.[0m
+  logger.warn(
+CEM solve time: 2.3455 seconds
+CEM solve time: 1.9806 seconds
+CEM solve time: 1.9619 seconds
+CEM solve time: 1.9056 seconds
+CEM solve time: 1.6073 seconds
+CEM solve time: 1.2506 seconds
+CEM solve time: 1.2642 seconds
+CEM solve time: 0.4800 seconds
+CEM solve time: 0.4854 seconds
+CEM solve time: 0.4719 seconds
+  events 2, controls 3, median jump 78.7819652557373
+  success: control 100%, event 67%   (1218 s)
+  measure       AUROC     event   control  seed noise
+  action_rms     0.83     0.971     0.697       0.996
+  first_block    0.67      3.64      2.52         3.6
+  net_move       0.67        13      7.88        5.09
+  endpoint       1.00       332      44.2        1.07
+  regret         1.00       324     0.604       0.034
+
+AUROC, event vs control, by warm-start width
+  measure          1.0
+  action_rms      0.83
+  first_block     0.67
+  net_move        0.67
+  endpoint        1.00
+  regret          1.00
