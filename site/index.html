@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notch: what does a change of plan measure?</title>
+<meta name="description" content="A case study on a latent world-model planner: plan change detects outside events, but it also measures the planner's own noise and uncertainty.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f6f3ec;
+  --paper-2: #efeadf;
+  --card: #fffdf8;
+  --ink: #1d1b18;
+  --ink-2: #5e584e;
+  --rule: #dcd4c4;
+  --accent: #146c5c;
+  --accent-soft: #dcebe6;
+  --warn: #9a4a12;
+  --fig-bg: #ffffff;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --measure: 42rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #17150f; --paper-2: #1f1c15; --card: #221f18; --ink: #ede8dd; --ink-2: #a8a091;
+    --rule: #3a352a; --accent: #5cc0a8; --accent-soft: #1d3530; --warn: #e39a62;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #17150f; --paper-2: #1f1c15; --card: #221f18; --ink: #ede8dd; --ink-2: #a8a091;
+  --rule: #3a352a; --accent: #5cc0a8; --accent-soft: #1d3530; --warn: #e39a62;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 1.06rem; line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 16px; }
+.wide { max-width: 58rem; margin: 0 auto; padding: 0 16px; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 650; line-height: 1.15; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.3rem); margin: 0 0 1rem; }
+h2 { font-size: clamp(1.5rem, 3.6vw, 2rem); margin: 3.5rem 0 1rem; }
+h3 { font-size: 1.2rem; margin: 2rem 0 0.5rem; font-weight: 500; }
+p { margin: 0 0 1rem; }
+.num { font-family: var(--mono); font-size: 0.92em; }
+.eyebrow {
+  font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 0.4rem;
+}
+.muted { color: var(--ink-2); }
+
+/* Header */
+header.hero { padding: 4.5rem 0 2rem; border-bottom: 1px solid var(--rule); }
+.notchmark { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--accent);
+  border-right-color: transparent; transform: rotate(45deg); margin-right: 0.5rem; vertical-align: 0.05em; }
+.dek { font-size: 1.2rem; color: var(--ink-2); max-width: 36rem; }
+.byline { font-family: var(--mono); font-size: 0.85rem; color: var(--ink-2); margin-top: 1.2rem; }
+.btns { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
+.btns a { font-family: var(--mono); font-size: 0.85rem; text-decoration: none; color: var(--ink);
+  border: 1px solid var(--ink); padding: 0.4rem 0.9rem; border-radius: 2px; }
+.btns a:hover { background: var(--ink); color: var(--paper); }
+
+/* Summary */
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--rule);
+  border: 1px solid var(--rule); margin: 2.5rem 0 0; }
+.summary div { background: var(--card); padding: 1.2rem 1.2rem 1.1rem; }
+.summary h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--accent); }
+.summary p { font-size: 0.97rem; margin: 0; }
+@media (max-width: 760px) { .summary { grid-template-columns: 1fr; } }
+
+/* Contents */
+nav.toc { margin: 2.5rem 0 0; font-size: 0.95rem; }
+nav.toc ol { padding-left: 1.4rem; margin: 0.4rem 0 0; columns: 2; column-gap: 2rem; }
+nav.toc li { margin: 0 0 0.3rem; break-inside: avoid; }
+@media (max-width: 600px) { nav.toc ol { columns: 1; } }
+
+/* Figures */
+figure { margin: 2rem 0; }
+figure .frame { background: var(--fig-bg); border: 1px solid var(--rule); padding: 12px; border-radius: 3px; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font-size: 0.9rem; color: var(--ink-2); margin-top: 0.6rem; line-height: 1.5; }
+figcaption b { color: var(--ink); font-weight: 600; }
+
+/* Tables */
+.tablewrap { overflow-x: auto; margin: 1.2rem 0 1.6rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; font-size: 0.85rem; color: var(--ink-2); border-bottom: 2px solid var(--ink); }
+td.n, th.n { text-align: right; font-family: var(--mono); white-space: nowrap; }
+tr.hl td { background: var(--accent-soft); }
+
+/* Callouts */
+.callout { background: var(--card); border-left: 3px solid var(--accent); padding: 1rem 1.2rem; margin: 1.6rem 0; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { border-left-color: var(--warn); }
+.callout .label { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); display: block; margin-bottom: 0.3rem; }
+.callout.warn .label { color: var(--warn); }
+.formula { font-family: var(--mono); font-size: 0.95rem; background: var(--paper-2); padding: 0.8rem 1rem;
+  border-radius: 3px; overflow-x: auto; white-space: nowrap; margin: 1rem 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.2rem 0; }
+.grid2 > div { background: var(--card); border: 1px solid var(--rule); padding: 1rem 1.1rem; }
+.grid2 h3 { margin-top: 0; font-size: 1.05rem; }
+@media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+.svgwrap { background: var(--card); border: 1px solid var(--rule); padding: 12px; border-radius: 3px; margin: 1.6rem 0; }
+.svgwrap svg { width: 100%; height: auto; display: block; }
+.svgwrap text { font-family: var(--sans); fill: var(--ink); }
+.svgwrap text.soft { fill: var(--ink-2); }
+.svgwrap .startdot { fill: var(--ink); }
+ul.tight li { margin-bottom: 0.4rem; }
+footer { margin: 5rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--ink-2); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="notchmark" aria-hidden="true"></span>Notch · a case study</p>
+    <h1>What does a change of plan measure?</h1>
+    <p class="dek">I tested whether a world-model planner's changes of plan could mark the moments worth remembering. They can detect a real event, but they mostly measure the planner's own noise and uncertainty.</p>
+    <p class="byline">Vinod Anbalagan · Toronto</p>
+    <div class="btns">
+      <a href="https://github.com/VinodAnbalagan/notch">Code and data</a>
+      <a href="#honest">How I checked it</a>
+    </div>
+  </div>
+  <div class="wide">
+    <div class="summary">
+      <div>
+        <h3>What I asked</h3>
+        <p>Robots with small memories must choose what to store. Instead of storing what surprises them, could they store the moments that change their plan?</p>
+      </div>
+      <div>
+        <h3>What I found</h3>
+        <p>Plan change detects an outside event (AUROC 0.93), but with nothing happening it is still large: partly solver randomness, partly the planner revising its own view.</p>
+      </div>
+      <div>
+        <h3>What it means</h3>
+        <p>As a memory signal, plan change would fire on the planner's own uncertainty as readily as on the world. That is worth knowing before building on it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="toc" aria-label="Contents">
+      <span class="eyebrow">Contents</span>
+      <ol>
+        <li><a href="#idea">The idea</a></li>
+        <li><a href="#planner">How the planner works</a></li>
+        <li><a href="#reproduce">Reproducing the model first</a></li>
+        <li><a href="#noisy">Plans move when nothing happens</a></li>
+        <li><a href="#why">Why: the flat valley</a></li>
+        <li><a href="#test">The test: teleports</a></li>
+        <li><a href="#measures">Five ways to measure a change</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#means">What it means</a></li>
+        <li><a href="#honest">How I kept myself honest</a></li>
+      </ol>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<h2 id="idea">The idea</h2>
+<p>A robot doing a long task cannot keep every camera frame. It needs a small memory and a rule for what goes in. The common rule is <b>surprise</b>: store a moment when the robot's world model predicted it badly. But surprise fires on anything unexpected, including things that do not matter for the task.</p>
+<p>My alternative was <b>plan change</b>: store a moment when it changes what the robot is about to do. An irrelevant distraction surprises you but leaves your plan alone. A blocked road changes your plan. If plan change can be measured cleanly, it should pick out the moments that matter.</p>
+<p>This page is about that "if". Before building any memory, I tested whether plan change actually responds to the world.</p>
+
+<h2 id="planner">How the planner works</h2>
+<p>I used <a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> (LeWM), a small world model that learns from pixels. It turns each camera image into 192 numbers and predicts how those numbers change when the robot acts. To decide what to do, it imagines:</p>
+<ul class="tight">
+  <li><b>A plan</b> is 5 blocks of 5 steps of movement: 50 numbers in Two-Room, a 2D navigation task.</li>
+  <li><b>Its cost</b> is how far the imagined end of the plan is from the goal image, in the model's 192-number space. Only the end counts, not the route.</li>
+  <li><b>The search</b> (the Cross-Entropy Method) samples 300 plans, keeps the best 30, moves its search towards them, and repeats 30 times.</li>
+  <li><b>Replanning</b>: after each block, the robot looks again and plans again, starting from the unexecuted rest of its old plan (a warm start).</li>
+</ul>
+<p>Plan change compares that old leftover with the new plan.</p>
+
+<h2 id="reproduce">Reproducing the model first</h2>
+<p>Before testing anything new, I checked the published model works as reported, on the official Two-Room setting: the goal is the state 25 steps ahead in a recorded episode, with 50 steps allowed.</p>
+
+<figure>
+  <div class="frame"><img src="figures/01_success.png" alt="Success rates: LeWM 86 percent and 78 percent at short range against 32 percent for random actions; at long range LeWM 10 percent and random 0 percent."></div>
+  <figcaption><b>It reproduces, at short range.</b> 86% success (43 of 50 episodes), against about 87% in the paper and 84% in an <a href="https://arxiv.org/abs/2608.10145">independent reproduction</a>. Random actions reach 32%. With the goal 100 steps away, success falls to 10%.</figcaption>
+</figure>
+
+<p>Along the way I found two things worth recording:</p>
+<ul class="tight">
+  <li>The released checkpoints do not load with <span class="num">transformers</span> 5, which renamed the vision model's layers. Pinning version 4 fixes it.</li>
+  <li>The released Two-Room model uses 3 frames of history, where the paper's appendix says 1.</li>
+</ul>
+
+<h2 id="noisy">Plans move when nothing happens</h2>
+<p>Two-Room has no outside events: nothing moves except the robot. So when the robot replans every block, plan change should be close to zero. It is not.</p>
+
+<figure>
+  <div class="frame"><img src="figures/03_plan_change.png" alt="Plan change per replan is around 0.7, against 2.4 between two different episodes' plans; it is higher in episodes that fail."></div>
+  <figcaption><b>Each replan moves the plan about 30% of the way to an unrelated plan.</b> The median change is 0.70, against 2.38 between plans from two different episodes. It is also higher in episodes that go on to fail (0.76 against 0.67, p = 0.000004): a first hint that plan change reacts to the planner's own trouble.</figcaption>
+</figure>
+
+<h2 id="why">Why: the flat valley</h2>
+<p>The cost only judges where a plan ends. In Two-Room, where you end depends mostly on your total movement, not its order: right-then-up ends where up-then-right does. So among the 50 numbers of a plan, only a few matter to the cost, and the rest can change freely. The planner sits in a wide, flat valley of equally good plans.</p>
+
+<div class="svgwrap" role="img" aria-label="Three different routes from the same start reach the same end point, so they have the same cost.">
+<svg viewBox="0 0 640 220">
+  <rect x="0" y="0" width="640" height="220" fill="none"/>
+  <g stroke="#257de0" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 80 170 L 80 60 L 300 60"/>
+  </g>
+  <g stroke="#f47230" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 80 170 L 300 170 L 300 60"/>
+  </g>
+  <g stroke="#7a7466" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="2 7">
+    <path d="M 80 170 L 140 130 L 200 145 L 250 95 L 300 60"/>
+  </g>
+  <circle class="startdot" cx="80" cy="170" r="8"/>
+  <circle cx="300" cy="60" r="11" fill="none" stroke="#146c5c" stroke-width="3"/>
+  <circle cx="300" cy="60" r="4" fill="#146c5c"/>
+  <text x="62" y="200" font-size="14">start</text>
+  <text x="318" y="64" font-size="14">same end, same cost</text>
+  <text class="soft" x="380" y="130" font-size="13">Three different plans.</text>
+  <text class="soft" x="380" y="150" font-size="13">The cost cannot tell them apart,</text>
+  <text class="soft" x="380" y="170" font-size="13">so the search picks one at random.</text>
+</svg>
+</div>
+
+<p>The search fills those free directions with leftover randomness: in the directions the cost cares about, the best samples agree; in the others they are random, and so is their average. Each replan picks a different, equally good plan. Comparing the plans' actions then measures mostly that randomness.</p>
+<p>The prediction this makes: a measure that compares plans by <i>what the cost sees</i>, rather than by their actions, should ignore the randomness.</p>
+
+<h2 id="test">The test: teleports</h2>
+<p>To see whether plan change responds to the world, I gave the world something to respond to.</p>
+<ul class="tight">
+  <li><b>100 episodes</b>, replanning every block with a warm start.</li>
+  <li><b>Events:</b> in half of them, chosen at random, the robot is teleported at step 7 to a spot at least 40 units from where it was and from the goal (median jump 77). Its old route is now wrong.</li>
+  <li><b>Controls:</b> in the other half, nothing happens.</li>
+  <li><b>When:</b> at the first replan after the teleport (step 10), in both groups.</li>
+  <li><b>Seed probes:</b> at that replan, each episode is also re-planned 3 times from the identical state with different random seeds. Any difference between those plans is solver randomness, by construction.</li>
+</ul>
+<p>35 teleported episodes and 36 controls were still running at step 10.</p>
+
+<h2 id="measures">Five ways to measure a change</h2>
+<p>Each compares the old plan's leftover with the new plan. The first three look at the plans' actions; the last two look at what the planner's cost sees.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Measure</th><th>Compares</th><th>Plain question</th></tr></thead>
+  <tbody>
+    <tr><td>Action RMS</td><td>the actions, step by step</td><td>How different are the instructions?</td></tr>
+    <tr><td>First block</td><td>the next block only</td><td>Did the very next move change?</td></tr>
+    <tr><td>Net move</td><td>total movement, ignoring order</td><td>Do they move the robot the same overall?</td></tr>
+    <tr><td>Endpoint</td><td>where the model imagines each plan ends</td><td>Do they lead to the same place?</td></tr>
+    <tr><td>Regret</td><td>the two plans' costs, from what the robot sees now</td><td>How much worse is it to keep the old plan?</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout">
+  <span class="label">Regret, in one line</span>
+  <div class="formula">regret = cost(old plan | new view) − cost(new plan | new view)</div>
+  <p>Like a GPS comparing two arrival times from where you are now: keep your route, or take the new best one. Regret is the time you would lose by not re-routing. Two different but equally good routes give a regret near zero, which is exactly the randomness the action measures cannot ignore.</p>
+</div>
+
+<h2 id="results">Results</h2>
+
+<h3>Most measures detect a teleport</h3>
+<figure>
+  <div class="frame"><img src="figures/05_auroc.png" alt="AUROC with 95 percent intervals: regret 0.93, endpoint 0.93, action RMS 0.90, net move 0.89, first block 0.72."></div>
+  <figcaption><b>AUROC</b> is the chance that a randomly picked teleport scores higher than a randomly picked control (0.5 is a coin flip). Bars are 95% bootstrap intervals. Regret and endpoint reach 0.93, action RMS 0.90; the difference between regret and action RMS (+0.03, interval −0.06 to +0.12) is not significant.</figcaption>
+</figure>
+
+<p>I expected the action measures to do much worse. They did not, at ranking. The difference shows up in what each measure does when nothing happens.</p>
+
+<h3>Two sources of change when nothing happens</h3>
+<figure>
+  <div class="frame"><img src="figures/06_noise_sources.png" alt="In action space, no-event changes sit within seed noise; in cost space, seed noise is near zero but no-event regret stays well above it."></div>
+  <figcaption><b>Left:</b> in action space, re-planning from the identical state with another seed changes the plan at least as much as a real replan does. No control replan rises above the noise level (dashed), and only 26% of teleports do. <b>Right:</b> in cost space, seed noise is near zero, but 81% of control replans still sit above it. Nothing happened in the world, yet the planner finds its old plan worse.</figcaption>
+</figure>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Measure</th><th class="n">Control replans above noise</th><th class="n">Teleports above noise</th></tr></thead>
+  <tbody>
+    <tr><td>Action RMS</td><td class="n">0%</td><td class="n">26%</td></tr>
+    <tr><td>Net move</td><td class="n">8%</td><td class="n">60%</td></tr>
+    <tr><td>Endpoint</td><td class="n">58%</td><td class="n">100%</td></tr>
+    <tr class="hl"><td>Regret</td><td class="n">81%</td><td class="n">100%</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>And it grows over the episode</h3>
+<figure>
+  <div class="frame"><img src="figures/07_regret_over_episode.png" alt="Median regret with no event rises from about 20 early in the episode to between 60 and 270 later, against about 315 for a teleport."></div>
+  <figcaption><b>With no outside event,</b> 2% to 6% of replans exceed the median teleport early in the episode (steps 5 to 15), and 13% to 33% later (steps 20 to 45). Later steps include only episodes that have not reached the goal yet, which are the harder ones.</figcaption>
+</figure>
+
+<h2 id="means">What it means</h2>
+<div class="grid2">
+  <div>
+    <h3>Action space</h3>
+    <p>Plan change measured on the actions is mostly solver randomness. With an honest threshold it misses three teleports in four.</p>
+  </div>
+  <div>
+    <h3>Cost space</h3>
+    <p>Regret removes the randomness and catches every teleport, but it also fires on the planner revising its own view, increasingly so later in an episode.</p>
+  </div>
+</div>
+<p>So plan change measures the planner's uncertainty as much as the world. A memory that writes on it would store the robot's own confusion as readily as real events. In this setting, that does not support building the memory system on plan change. The result I can stand behind is the diagnosis: what plan change measures, and why.</p>
+
+<div class="callout warn">
+  <span class="label">Scope</span>
+  <p>One environment (Two-Room), one released checkpoint, one evaluation seed, one kind of event (a large teleport), and no surprise baseline. Two-Room has no distractors, so the original comparison, plan change against surprise on irrelevant events, was not possible here. Treat this as a careful case study, not a general result.</p>
+</div>
+
+<h3>What would test whether it generalises</h3>
+<ul class="tight">
+  <li>A second environment (Push-T has a released checkpoint) and more seeds.</li>
+  <li>Surprise as a baseline, and irrelevant events in an environment with distractors.</li>
+  <li>A narrower warm-start search, and a cost that judges the whole route rather than only its end, which should shrink the flat valley.</li>
+</ul>
+
+<h2 id="honest">How I kept myself honest</h2>
+
+<h3>Reproduce first</h3>
+<p>Every new measurement was built on a model whose published number I had matched first, and checked against an independent reproduction I had no part in.</p>
+
+<h3>Controls, randomised</h3>
+<p>Teleported and control episodes were assigned at random and measured at the same moment. The seed probes split solver randomness from everything else by construction.</p>
+
+<h3>Known-answer tests</h3>
+<p>Every measure is tested on cases with an obvious answer (identical plans give zero; reordered moves give zero net move), and the full planner loop is tested with a toy model before any GPU time. The summary statistics were checked on synthetic data where the right AUROC is known.</p>
+
+<h3>Mistakes I caught</h3>
+<ul class="tight">
+  <li><b>A wrong prediction.</b> I expected the action measures to be near chance and the cost measures far better (0.90 against 0.93). The data corrected it, and the real finding came out of that correction.</li>
+  <li><b>A guessed reference.</b> The "unrelated plans" reference was first estimated at 1.4; measured, it was 2.38.</li>
+  <li><b>A shape bug.</b> LeWM's cost quietly assumes one environment per call. Scoring them together crashed; now they are scored one at a time, and a stricter test catches it.</li>
+  <li><b>A slow machine.</b> PyTorch's default of one CPU thread per core made the simulation crawl on a large shared server: 1218 seconds for a 6-episode run, 28 seconds after capping threads. Every new script now gets a small smoke run on the real hardware first.</li>
+</ul>
+
+<h3>Code and data</h3>
+<p>Everything is in <a href="https://github.com/VinodAnbalagan/notch">the repository</a>: the evaluation and experiment scripts, the logged results of every run, and analysis scripts that regenerate every number and figure on this page from those logs with one command each. Software versions are pinned in <span class="num">uv.lock</span>. The main experiment took under 10 minutes on a single rented GPU.</p>
+
+<h3>Use of AI tools</h3>
+<p>I set the research question, made the design and go/no-go decisions, ran every experiment and reviewed every result. Claude (Anthropic) wrote most of the code and analysis under my direction and helped draft this page.</p>
+
+<h3>References</h3>
+<ul class="tight muted">
+  <li>Maes, Le Lidec, Scieur, LeCun, Balestriero (2026). <i>LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels.</i> <a href="https://arxiv.org/abs/2603.19312">arXiv 2603.19312</a>.</li>
+  <li>Singh (2026). <i>The Evaluation Protocol Determines the Result: An Independent Reproduction of LeWorldModel on TwoRoom.</i> <a href="https://arxiv.org/abs/2608.10145">arXiv 2608.10145</a>.</li>
+</ul>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Notch · Vinod Anbalagan · <a href="https://github.com/VinodAnbalagan/notch">github.com/VinodAnbalagan/notch</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

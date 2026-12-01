@@ -1,0 +1,57 @@
+{
+  "n_event": 2,
+  "n_control": 3,
+  "measures": {
+    "action_rms": {
+      "auroc": 0.8333333333333334,
+      "median_event": 0.9711782932281494,
+      "median_control": 0.6973897814750671,
+      "median_seed_noise": 0.9961606860160828
+    },
+    "first_block": {
+      "auroc": 0.6666666666666667,
+      "median_event": 3.6447256803512573,
+      "median_control": 2.520271062850952,
+      "median_seed_noise": 3.6018452644348145
+    },
+    "net_move": {
+      "auroc": 0.6666666666666667,
+      "median_event": 13.02750539779663,
+      "median_control": 7.883702754974365,
+      "median_seed_noise": 5.092606067657471
+    },
+    "endpoint": {
+      "auroc": 1.0,
+      "median_event": 331.9761047363281,
+      "median_control": 44.190834045410156,
+      "median_seed_noise": 1.0690606832504272
+    },
+    "regret": {
+      "auroc": 1.0,
+      "median_event": 324.42543029785156,
+      "median_control": 0.6040058135986328,
+      "median_seed_noise": 0.03401660919189453
+    }
+  },
+  "success_control": 100.0,
+  "success_event": 66.66666666666666,
+  "jump_median": 78.7819652557373,
+  "run": "tworoom_wvs1.0_tp7_n6_seed42",
+  "warm_var_scale": 1.0,
+  "wall_seconds": 27.64728916902095,
+  "settings": {
+    "env": "tworoom",
+    "warm_var_scales": [
+      1.0
+    ],
+    "num_eval": 6,
+    "teleport_step": 7,
+    "probe_step": 10,
+    "n_probe_seeds": 1,
+    "min_jump": 40.0,
+    "cem_iters": 30,
+    "seed": 42,
+    "out": "/workspace/notch/results/lab03a"
+  },
+  "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+}
